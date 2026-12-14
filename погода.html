@@ -1,0 +1,826 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Погода в реальном времени</title>
+  <style>
+    :root {
+      --bg: #F3F5F8;
+      --surface: #FFFFFF;
+      --surface-soft: #E9EEF4;
+      --accent: #1D4ED8;
+      --accent-soft: #DBEAFE;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E2E8F0;
+      --shadow: 0 12px 30px rgba(17, 24, 39, 0.06);
+      --hero-grad: linear-gradient(135deg, #172554 0%, #1E3A8A 55%, #2563EB 100%);
+      --radius: 18px;
+    }
+
+    body.dark {
+      --bg: #0D1117;
+      --surface: #161B22;
+      --surface-soft: #21262D;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --text: #E6EDF3;
+      --muted: #8B949E;
+      --border: #30363D;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+      --hero-grad: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #1D4ED8 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 18px 16px 48px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 12px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .primary-btn:hover {
+      opacity: 0.92;
+    }
+
+    .search-results {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 15px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover {
+      background: var(--surface-soft);
+    }
+
+    .cities-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+    }
+
+    .cities-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .city-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .city-chip.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .current-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-grad);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 24px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.45fr 0.9fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .current-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Свободный центр с погодной графикой и мягким рассеиванием краёв */
+    .weather-art-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 150px;
+      pointer-events: none;
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 48%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%);
+      mask-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 48%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%);
+    }
+
+    .weather-art-slot svg {
+      width: 148px;
+      height: 148px;
+      overflow: visible;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+    }
+
+    .city-heading {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .city-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 4px;
+    }
+
+    .temp-main {
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 14px 0 6px;
+    }
+
+    .condition-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    .metric-box span {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .metric-box strong {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hourly-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .hour-card {
+      min-width: 84px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hour-card strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .hour-card .h-temp {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .hour-card span {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .days-list {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .day-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .day-card strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .day-card .d-cond {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      min-height: 28px;
+    }
+
+    .day-card .d-temps {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .status-line {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 760px) {
+      .current-card {
+        grid-template-columns: 1fr;
+      }
+      .weather-art-slot {
+        min-height: 116px;
+        justify-content: flex-start;
+      }
+      .weather-art-slot svg {
+        width: 118px;
+        height: 118px;
+      }
+      .days-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">
+        <h1>Погода Live</h1>
+        <p id="liveSubtitle">Реальное время • автообновление каждые 10 мин</p>
+      </div>
+
+      <div class="toolbar">
+        <button class="seg-btn" id="themeToggleBtn" onclick="toggleTheme()">Тёмная тема</button>
+        <button class="seg-btn active" id="btnC" onclick="setUnit('C')">°C</button>
+        <button class="seg-btn" id="btnF" onclick="setUnit('F')">°F</button>
+        <button class="seg-btn" onclick="refreshCurrentCity()">Обновить</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        class="search-input"
+        id="citySearchInput"
+        placeholder="Найти любой город (например: Москва, Париж, Токио, Нью-Йорк)..."
+        onkeydown="if(event.key==='Enter') searchCity()"
+      />
+      <button class="primary-btn" onclick="searchCity()">Найти</button>
+    </div>
+
+    <div class="search-results" id="searchResults"></div>
+
+    <div class="cities-strip" id="citiesStrip"></div>
+
+    <section class="current-card">
+      <div>
+        <div class="city-heading" id="curCityName">Загрузка...</div>
+        <div class="city-sub" id="curCoords">Определяем координаты</div>
+        <div class="temp-main" id="curTemp">--</div>
+        <div class="condition-label" id="curCondition">Подключаемся к сервису погоды...</div>
+      </div>
+
+      <div class="weather-art-slot" id="weatherArtSlot" aria-hidden="true"></div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span>Ощущается как</span>
+          <strong id="curFeels">--</strong>
+        </div>
+        <div class="metric-box">
+          <span>Влажность</span>
+          <strong id="curHumidity">--</strong>
+        </div>
+        <div class="metric-box">
+          <span>Ветер</span>
+          <strong id="curWind">--</strong>
+        </div>
+        <div class="metric-box">
+          <span>Давление</span>
+          <strong id="curPressure">--</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Почасовой прогноз</span>
+        <span style="font-size:12px; color:var(--muted); font-weight:600;">Ближайшие 24 часа</span>
+      </div>
+      <div class="hourly-row" id="hourlyRow"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Прогноз на 5 дней</span>
+        <span style="font-size:12px; color:var(--muted); font-weight:600;">Мин / Макс</span>
+      </div>
+      <div class="days-list" id="daysList"></div>
+    </section>
+
+    <div class="status-line">
+      <span id="lastUpdatedText">Обновление: --</span>
+    </div>
+  </div>
+
+  <script>
+    const PRESET_CITIES = [
+      { name: 'Москва', country: 'Россия', lat: 55.7558, lon: 37.6173 },
+      { name: 'Санкт-Петербург', country: 'Россия', lat: 59.9311, lon: 30.3609 },
+      { name: 'Париж', country: 'Франция', lat: 48.8566, lon: 2.3522 },
+      { name: 'Лондон', country: 'Великобритания', lat: 51.5072, lon: -0.1276 },
+      { name: 'Токио', country: 'Япония', lat: 35.6762, lon: 139.6503 },
+      { name: 'Нью-Йорк', country: 'США', lat: 40.7128, lon: -74.0060 }
+    ];
+
+    const WEATHER_CODES = {
+      0: 'Ясно',
+      1: 'Преимущественно ясно',
+      2: 'Переменная облачность',
+      3: 'Пасмурно',
+      45: 'Туман',
+      48: 'Изморозь',
+      51: 'Лёгкая морось',
+      53: 'Морось',
+      55: 'Сильная морось',
+      61: 'Небольшой дождь',
+      63: 'Дождь',
+      65: 'Сильный дождь',
+      71: 'Небольшой снег',
+      73: 'Снег',
+      75: 'Сильный снег',
+      80: 'Кратковременные ливни',
+      81: 'Ливни',
+      82: 'Сильные ливни',
+      95: 'Гроза'
+    };
+
+    function getWeatherSceneSVG(code) {
+      // Гроза
+      if (code >= 95) {
+        return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="stormCloud" x1="25" y1="22" x2="112" y2="82" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#E2E8F0"/>
+              <stop offset="100%" stop-color="#94A3B8"/>
+            </linearGradient>
+          </defs>
+          <path d="M36 82H102C114.7 82 125 71.7 125 59C125 47.2 116.1 37.5 104.6 36.2C100.7 23.2 88.7 14 74.5 14C57.1 14 43 28.1 43 45.5C43 46.2 43 46.9 43.1 47.6C32.2 49 24 58.3 24 69.5C24 76.4 29.4 82 36 82Z" fill="url(#stormCloud)"/>
+          <polygon points="73,76 56,104 71,104 65,128 91,96 75,96" fill="#FBBF24"/>
+        </svg>`;
+      }
+
+      // Снег
+      if (code >= 71 && code <= 77) {
+        return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="snowCloud" x1="25" y1="20" x2="112" y2="78" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+          </defs>
+          <path d="M36 78H102C114.7 78 125 67.7 125 55C125 43.2 116.1 33.5 104.6 32.2C100.7 19.2 88.7 10 74.5 10C57.1 10 43 24.1 43 41.5C43 42.2 43 42.9 43.1 43.6C32.2 45 24 54.3 24 65.5C24 72.4 29.4 78 36 78Z" fill="url(#snowCloud)"/>
+          <circle cx="48" cy="96" r="5" fill="#E0F2FE"/>
+          <circle cx="72" cy="106" r="5.5" fill="#FFFFFF"/>
+          <circle cx="95" cy="95" r="5" fill="#E0F2FE"/>
+          <circle cx="58" cy="118" r="4.5" fill="#FFFFFF"/>
+          <circle cx="84" cy="117" r="4.5" fill="#E0F2FE"/>
+        </svg>`;
+      }
+
+      // Дождь и ливни
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+        return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="rainCloud" x1="25" y1="18" x2="112" y2="76" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F8FAFC"/>
+              <stop offset="100%" stop-color="#93C5FD"/>
+            </linearGradient>
+          </defs>
+          <path d="M36 76H102C114.7 76 125 65.7 125 53C125 41.2 116.1 31.5 104.6 30.2C100.7 17.2 88.7 8 74.5 8C57.1 8 43 22.1 43 39.5C43 40.2 43 40.9 43.1 41.6C32.2 43 24 52.3 24 63.5C24 70.4 29.4 76 36 76Z" fill="url(#rainCloud)"/>
+          <line x1="48" y1="88" x2="41" y2="112" stroke="#7DD3FC" stroke-width="5" stroke-linecap="round"/>
+          <line x1="71" y1="88" x2="64" y2="118" stroke="#BAE6FD" stroke-width="5" stroke-linecap="round"/>
+          <line x1="94" y1="88" x2="87" y2="112" stroke="#7DD3FC" stroke-width="5" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      // Туман
+      if (code === 45 || code === 48) {
+        return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M38 66H100C111 66 120 57 120 46C120 35.7 112.3 27.2 102.3 26.1C98.9 14.8 88.5 6.8 76.2 6.8C61.1 6.8 48.8 19 48.8 34.2C39.4 35.4 32 43.5 32 53.2C32 60.3 34.6 66 38 66Z" fill="#E2E8F0" fill-opacity="0.85"/>
+          <line x1="24" y1="84" x2="116" y2="84" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round" stroke-opacity="0.8"/>
+          <line x1="34" y1="100" x2="106" y2="100" stroke="#E2E8F0" stroke-width="6" stroke-linecap="round" stroke-opacity="0.7"/>
+          <line x1="28" y1="116" x2="112" y2="116" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" stroke-opacity="0.6"/>
+        </svg>`;
+      }
+
+      // Переменная облачность / пасмурно
+      if (code === 1 || code === 2 || code === 3) {
+        return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sunGrad" x1="24" y1="18" x2="78" y2="72" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FDE047"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+            <linearGradient id="cloudGrad" x1="34" y1="48" x2="116" y2="106" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#E2E8F0"/>
+            </linearGradient>
+          </defs>
+          <circle cx="52" cy="46" r="26" fill="url(#sunGrad)"/>
+          <path d="M40 104H104C116.2 104 126 94.2 126 82C126 70.7 117.5 61.4 106.5 60.1C102.8 47.6 91.2 38.5 77.5 38.5C60.7 38.5 47.1 52.1 47.1 68.9C36.6 70.2 28.5 79.1 28.5 90C28.5 97.7 33.6 104 40 104Z" fill="url(#cloudGrad)"/>
+        </svg>`;
+      }
+
+      // Ясно / солнце
+      return `<svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="pureSun" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="65%" stop-color="#FACC15"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </radialGradient>
+        </defs>
+        <circle cx="70" cy="70" r="34" fill="url(#pureSun)"/>
+        <g stroke="#FDE047" stroke-width="6" stroke-linecap="round">
+          <line x1="70" y1="12" x2="70" y2="24"/>
+          <line x1="70" y1="116" x2="70" y2="128"/>
+          <line x1="12" y1="70" x2="24" y2="70"/>
+          <line x1="116" y1="70" x2="128" y2="70"/>
+          <line x1="29" y1="29" x2="38" y2="38"/>
+          <line x1="102" y1="102" x2="111" y2="111"/>
+          <line x1="111" y1="29" x2="102" y2="38"/>
+          <line x1="38" y1="102" x2="29" y2="111"/>
+        </g>
+      </svg>`;
+    }
+
+    let cities = [...PRESET_CITIES];
+    let currentCity = cities[0];
+    let unit = 'C';
+    let lastWeatherData = null;
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('themeToggleBtn').textContent = isDark ? 'Светлая тема' : 'Тёмная тема';
+      try {
+        localStorage.setItem('weather_theme', theme);
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      applyTheme(next);
+    }
+
+    function fmtTemp(cVal) {
+      if (typeof cVal !== 'number' || Number.isNaN(cVal)) return '--';
+      if (unit === 'F') {
+        return Math.round((cVal * 9) / 5 + 32) + '°F';
+      }
+      return Math.round(cVal) + '°C';
+    }
+
+    function setUnit(nextUnit) {
+      unit = nextUnit;
+      document.getElementById('btnC').classList.toggle('active', unit === 'C');
+      document.getElementById('btnF').classList.toggle('active', unit === 'F');
+      if (lastWeatherData) {
+        renderWeather(lastWeatherData);
+      }
+    }
+
+    function renderCityChips() {
+      const strip = document.getElementById('citiesStrip');
+      strip.innerHTML = cities.map((c, idx) => {
+        const isActive = c.name === currentCity.name && c.lat === currentCity.lat;
+        return `<button class="city-chip ${isActive ? 'active' : ''}" onclick="selectPreset(${idx})">${c.name}</button>`;
+      }).join('');
+    }
+
+    function selectPreset(idx) {
+      currentCity = cities[idx];
+      renderCityChips();
+      fetchWeather(currentCity);
+    }
+
+    function refreshCurrentCity() {
+      fetchWeather(currentCity);
+    }
+
+    async function searchCity() {
+      const q = document.getElementById('citySearchInput').value.trim();
+      const box = document.getElementById('searchResults');
+      if (!q) {
+        box.classList.remove('open');
+        return;
+      }
+
+      box.innerHTML = `<div class="search-item">Ищем «${q}»...</div>`;
+      box.classList.add('open');
+
+      try {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=ru&format=json`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+
+        if (!data.results || !data.results.length) {
+          box.innerHTML = `<div class="search-item">Город не найден. Попробуйте другое название.</div>`;
+          return;
+        }
+
+        box.innerHTML = data.results.map(item => {
+          const region = [item.admin1, item.country].filter(Boolean).join(', ');
+          return `
+            <button class="search-item" onclick='pickSearchResult(${JSON.stringify({
+              name: item.name,
+              country: region,
+              lat: item.latitude,
+              lon: item.longitude
+            })})'>
+              <span><strong>${item.name}</strong> <span style="color:var(--muted);">(${region})</span></span>
+              <span style="color:var(--accent); font-weight:700;">Выбрать</span>
+            </button>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error(err);
+        box.innerHTML = `<div class="search-item">Ошибка поиска. Проверьте подключение к сети.</div>`;
+      }
+    }
+
+    function pickSearchResult(cityObj) {
+      document.getElementById('searchResults').classList.remove('open');
+      document.getElementById('citySearchInput').value = '';
+
+      const exists = cities.some(c => c.name === cityObj.name && Math.abs(c.lat - cityObj.lat) < 0.05);
+      if (!exists) {
+        cities.unshift(cityObj);
+      }
+      currentCity = cityObj;
+      renderCityChips();
+      fetchWeather(currentCity);
+    }
+
+    async function fetchWeather(city) {
+      document.getElementById('curCityName').textContent = city.name;
+      document.getElementById('curCoords').textContent = `${city.country || ''} • ${city.lat.toFixed(2)}, ${city.lon.toFixed(2)}`;
+      document.getElementById('curCondition').textContent = 'Обновляем данные в реальном времени...';
+
+      try {
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
+          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m` +
+          `&hourly=temperature_2m,weather_code,precipitation_probability` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+          `&timezone=auto&forecast_days=5`;
+
+        const resp = await fetch(url);
+        const data = await resp.json();
+        lastWeatherData = data;
+        renderWeather(data);
+
+        const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastUpdatedText').textContent = `Обновлено в реальном времени: ${nowTime}`;
+      } catch (err) {
+        console.error(err);
+        document.getElementById('curCondition').textContent = 'Не удалось загрузить погоду. Проверьте интернет.';
+      }
+    }
+
+    function renderWeather(data) {
+      const cur = data.current;
+      document.getElementById('curTemp').textContent = fmtTemp(cur.temperature_2m);
+      document.getElementById('curCondition').textContent = WEATHER_CODES[cur.weather_code] || `Код погоды ${cur.weather_code}`;
+      document.getElementById('weatherArtSlot').innerHTML = getWeatherSceneSVG(cur.weather_code);
+      document.getElementById('curFeels').textContent = fmtTemp(cur.apparent_temperature);
+      document.getElementById('curHumidity').textContent = cur.relative_humidity_2m + '%';
+      document.getElementById('curWind').textContent = Math.round(cur.wind_speed_10m) + ' км/ч';
+      document.getElementById('curPressure').textContent = Math.round(cur.surface_pressure * 0.750062) + ' мм рт. ст.';
+
+      const nowIso = cur.time.slice(0, 13);
+      const startIdx = Math.max(0, data.hourly.time.findIndex(t => t.startsWith(nowIso)));
+      const hourlyRow = document.getElementById('hourlyRow');
+      const hourCards = [];
+
+      for (let i = startIdx; i < Math.min(startIdx + 24, data.hourly.time.length); i += 2) {
+        const timeStr = data.hourly.time[i].slice(11, 16);
+        const tVal = fmtTemp(data.hourly.temperature_2m[i]);
+        const cond = WEATHER_CODES[data.hourly.weather_code[i]] || '--';
+        const pop = data.hourly.precipitation_probability ? data.hourly.precipitation_probability[i] : 0;
+        hourCards.push(`
+          <div class="hour-card">
+            <strong>${timeStr}</strong>
+            <div class="h-temp">${tVal}</div>
+            <span>${cond}</span>
+            <span>Осадки: ${pop}%</span>
+          </div>
+        `);
+      }
+      hourlyRow.innerHTML = hourCards.join('');
+
+      const daysList = document.getElementById('daysList');
+      daysList.innerHTML = data.daily.time.map((dateStr, idx) => {
+        const d = new Date(dateStr + 'T12:00:00');
+        const label = idx === 0
+          ? 'Сегодня'
+          : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+        const cond = WEATHER_CODES[data.daily.weather_code[idx]] || '--';
+        const minT = fmtTemp(data.daily.temperature_2m_min[idx]);
+        const maxT = fmtTemp(data.daily.temperature_2m_max[idx]);
+
+        return `
+          <div class="day-card">
+            <strong>${label}</strong>
+            <div class="d-cond">${cond}</div>
+            <div class="d-temps">${minT} … ${maxT}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let savedTheme = 'light';
+    try {
+      savedTheme = localStorage.getItem('weather_theme') || 'light';
+    } catch (e) {}
+    applyTheme(savedTheme);
+
+    renderCityChips();
+    fetchWeather(currentCity);
+
+    setInterval(() => {
+      fetchWeather(currentCity);
+    }, 10 * 60 * 1000);
+  </script>
+</body>
+</html>
